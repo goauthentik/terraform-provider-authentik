@@ -101,6 +101,11 @@ func DiffSuppressExpression(k, old, new string, d *schema.ResourceData) bool {
 	return strings.TrimSuffix(new, "\n") == old
 }
 
+// DiffSuppressBaseURL Diff suppression for base URLs, which authentik saves without trailing slashes
+func DiffSuppressBaseURL(k, old, new string, d *schema.ResourceData) bool {
+	return strings.TrimRight(new, "/") == old
+}
+
 // DiffSuppressJSON Diff suppression for JSON objects
 func DiffSuppressJSON(k, old, new string, d *schema.ResourceData) bool {
 	var j, j2 any
