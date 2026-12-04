@@ -189,7 +189,7 @@ func resourceSourceOAuthSchemaToSource(d *schema.ResourceData) (*api.OAuthSource
 
 		ProviderType:                api.ProviderTypeEnum(d.Get("provider_type").(string)),
 		ConsumerKey:                 d.Get("consumer_key").(string),
-		ConsumerSecret:              d.Get("consumer_secret").(string),
+		ConsumerSecret:              new(d.Get("consumer_secret").(string)),
 		AuthorizationCodeAuthMethod: api.AuthorizationCodeAuthMethodEnum(d.Get("authorization_code_auth_method").(string)).Ptr(),
 		PolicyEngineMode:            api.PolicyEngineMode(d.Get("policy_engine_mode").(string)).Ptr(),
 		UserMatchingMode:            api.UserMatchingModeEnum(d.Get("user_matching_mode").(string)).Ptr(),

@@ -2,6 +2,9 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -97,6 +100,7 @@ func resourceUserOffboardingCreate(ctx context.Context, d *schema.ResourceData, 
 	}
 
 	res, hr, err := c.client.LifecycleAPI.LifecycleUserOffboardingCreate(ctx).UserOffboardingRequest(*app).Execute()
+	res, err = userOffboardingWithoutRule(res, hr, err)
 	if err != nil {
 		return helpers.HTTPToDiag(d, hr, err)
 	}
@@ -110,6 +114,7 @@ func resourceUserOffboardingRead(ctx context.Context, d *schema.ResourceData, m 
 	c := m.(*APIClient)
 
 	res, hr, err := c.client.LifecycleAPI.LifecycleUserOffboardingRetrieve(ctx, d.Id()).Execute()
+	res, err = userOffboardingWithoutRule(res, hr, err)
 	if err != nil {
 		return helpers.HTTPToDiag(d, hr, err)
 	}
@@ -134,4 +139,29 @@ func resourceUserOffboardingDelete(ctx context.Context, d *schema.ResourceData, 
 		return helpers.HTTPToDiag(d, hr, err)
 	}
 	return diag.Diagnostics{}
+}
+
+// userOffboardingWithoutRule decodes a successful response that the client rejected because
+// `rule_obj` is null. authentik 2026.11 returns null for every offboarding that no expiration
+// rule created, but its schema marks `rule_obj` as a required object. The provider doesn't use
+// `rule_obj`, so it's decoded as an empty rule. Remove this once the client marks it nullable.
+func userOffboardingWithoutRule(res *api.UserOffboarding, hr *http.Response, err error) (*api.UserOffboarding, error) {
+	var apiErr *api.GenericOpenAPIError
+	if err == nil || hr == nil || hr.StatusCode >= http.StatusMultipleChoices || !errors.As(err, &apiErr) {
+		return res, err
+	}
+	var body map[string]json.RawMessage
+	if json.Unmarshal(apiErr.Body(), &body) != nil || string(body["rule_obj"]) != "null" {
+		return res, err
+	}
+	body["rule_obj"] = json.RawMessage(`{"pk":"","name":""}`)
+	patched, merr := json.Marshal(body)
+	if merr != nil {
+		return res, err
+	}
+	var out api.UserOffboarding
+	if json.Unmarshal(patched, &out) != nil {
+		return res, err
+	}
+	return &out, nil
 }

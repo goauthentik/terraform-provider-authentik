@@ -43,6 +43,7 @@ resource "authentik_provider_scim" "name" {
 
 - `auth_mode` (String) Allowed values:
   - `token`
+  - `basic`
   - `oauth`
   - `oauth_interactive`
  Defaults to `token`.
