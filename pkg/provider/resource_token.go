@@ -2,6 +2,9 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -90,6 +93,29 @@ func resourceTokenSchemaToModel(d *schema.ResourceData) (*api.TokenRequest, diag
 	return &m, nil
 }
 
+func decodeTokenResponse(token *api.Token, response *http.Response, err error) (*api.Token, *http.Response, error) {
+	var apiErr *api.GenericOpenAPIError
+	if response == nil || response.StatusCode < 200 || response.StatusCode >= 300 || !errors.As(err, &apiErr) {
+		return token, response, err
+	}
+	if apiErr.Error() != "no value given for required property date_joined" {
+		return token, response, err
+	}
+
+	// shortcut: Authentik 2026.11 returns a partial token owner. Remove this fallback when the SDK supports the new response.
+	type tokenFields api.Token
+	partial := struct {
+		tokenFields
+		UserObj *api.PartialUser `json:"user_obj"`
+	}{}
+	if json.Unmarshal(apiErr.Body(), &partial) != nil || partial.Pk == "" || partial.Identifier == "" || partial.UserObj == nil {
+		return token, response, err
+	}
+
+	decoded := api.Token(partial.tokenFields)
+	return &decoded, response, nil
+}
+
 func resourceTokenCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	c := m.(*APIClient)
 
@@ -98,7 +124,7 @@ func resourceTokenCreate(ctx context.Context, d *schema.ResourceData, m any) dia
 		return diags
 	}
 
-	res, hr, err := c.client.CoreAPI.CoreTokensCreate(ctx).TokenRequest(*app).Execute()
+	res, hr, err := decodeTokenResponse(c.client.CoreAPI.CoreTokensCreate(ctx).TokenRequest(*app).Execute())
 	if err != nil {
 		return helpers.HTTPToDiag(d, hr, err)
 	}
@@ -111,7 +137,7 @@ func resourceTokenRead(ctx context.Context, d *schema.ResourceData, m any) diag.
 	var diags diag.Diagnostics
 	c := m.(*APIClient)
 
-	res, hr, err := c.client.CoreAPI.CoreTokensRetrieve(ctx, d.Id()).Execute()
+	res, hr, err := decodeTokenResponse(c.client.CoreAPI.CoreTokensRetrieve(ctx, d.Id()).Execute())
 	if err != nil {
 		return helpers.HTTPToDiag(d, hr, err)
 	}
@@ -140,7 +166,7 @@ func resourceTokenUpdate(ctx context.Context, d *schema.ResourceData, m any) dia
 	if di != nil {
 		return di
 	}
-	res, hr, err := c.client.CoreAPI.CoreTokensUpdate(ctx, d.Id()).TokenRequest(*app).Execute()
+	res, hr, err := decodeTokenResponse(c.client.CoreAPI.CoreTokensUpdate(ctx, d.Id()).TokenRequest(*app).Execute())
 	if err != nil {
 		return helpers.HTTPToDiag(d, hr, err)
 	}
