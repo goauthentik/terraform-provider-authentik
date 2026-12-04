@@ -34,7 +34,6 @@ resource "authentik_policy_event_matcher" "name" {
 - `action` (String)
 - `app` (String) Allowed values:
   - `authentik.commands`
-  - `authentik.tenants`
   - `authentik.tasks`
   - `authentik.admin`
   - `authentik.api`
@@ -94,6 +93,7 @@ resource "authentik_policy_event_matcher" "name" {
   - `authentik.stages.user_logout`
   - `authentik.stages.user_write`
   - `authentik.tasks.schedules`
+  - `authentik.tenants`
   - `authentik.brands`
   - `authentik.blueprints`
   - `authentik.enterprise.agents`
@@ -101,6 +101,7 @@ resource "authentik_policy_event_matcher" "name" {
   - `authentik.enterprise.endpoints.connectors.agent`
   - `authentik.enterprise.endpoints.connectors.fleet`
   - `authentik.enterprise.endpoints.connectors.google_chrome`
+  - `authentik.enterprise.endpoints.connectors.microsoft_intune`
   - `authentik.enterprise.lifecycle`
   - `authentik.enterprise.policies.unique_password`
   - `authentik.enterprise.providers.google_workspace`
@@ -118,7 +119,6 @@ resource "authentik_policy_event_matcher" "name" {
 - `client_ip` (String)
 - `execution_logging` (Boolean) Defaults to `false`.
 - `model` (String) Allowed values:
-  - `authentik_tenants.domain`
   - `authentik_core.group`
   - `authentik_core.user`
   - `authentik_core.application`
@@ -158,7 +158,6 @@ resource "authentik_policy_event_matcher" "name" {
   - `authentik_providers_oauth2.oauth2dynamicclientregistration`
   - `authentik_providers_proxy.proxyprovider`
   - `authentik_providers_rac.racprovider`
-  - `authentik_providers_rac.endpoint`
   - `authentik_providers_rac.racpropertymapping`
   - `authentik_providers_radius.radiusprovider`
   - `authentik_providers_radius.radiusproviderpropertymapping`
@@ -168,6 +167,8 @@ resource "authentik_policy_event_matcher" "name" {
   - `authentik_providers_scim.scimmapping`
   - `authentik_rbac.role`
   - `authentik_rbac.initialpermissions`
+  - `authentik_rbac.custompermission`
+  - `authentik_rbac.permissioncheck`
   - `authentik_sources_kerberos.kerberossource`
   - `authentik_sources_kerberos.kerberossourcepropertymapping`
   - `authentik_sources_kerberos.userkerberossourceconnection`
@@ -229,10 +230,12 @@ resource "authentik_policy_event_matcher" "name" {
   - `authentik_agents.agent`
   - `authentik_endpoints_connectors_fleet.fleetconnector`
   - `authentik_endpoints_connectors_google_chrome.googlechromeconnector`
+  - `authentik_endpoints_connectors_microsoft_intune.microsoftintuneconnector`
   - `authentik_lifecycle.lifecyclerule`
   - `authentik_lifecycle.lifecycleiteration`
   - `authentik_lifecycle.review`
   - `authentik_lifecycle.useroffboarding`
+  - `authentik_lifecycle.userexpirationrule`
   - `authentik_policies_unique_password.uniquepasswordpolicy`
   - `authentik_providers_google_workspace.googleworkspaceprovider`
   - `authentik_providers_google_workspace.googleworkspaceprovidermapping`

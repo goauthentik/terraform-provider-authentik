@@ -115,7 +115,7 @@ func resourceAgentExpiresSet(d *schema.ResourceData, set func(*time.Time)) diag.
 // call in resourceAgentCreate, since AgentCreateRequest has no fields for them.
 func resourceAgentSchemaToCreateModel(d *schema.ResourceData) (*api.AgentCreateRequest, diag.Diagnostics) {
 	m := api.AgentCreateRequest{
-		Parent:   helpers.GetIntP(d, "parent"),
+		Parent:   *api.NewNullableInt32(helpers.GetIntP(d, "parent")),
 		Expiring: new(d.Get("expiring").(bool)),
 	}
 	if pb, ok := d.GetOk("policy_behavior"); ok {

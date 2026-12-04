@@ -22,10 +22,6 @@ func dataSourceUsers() *schema.Resource {
 		ReadContext: dataSourceUsersRead,
 		Description: "Directory --- Get users list",
 		Schema: map[string]*schema.Schema{
-			"attributes": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
 			"email": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -99,8 +95,6 @@ func dataSourceUsersRead(ctx context.Context, d *schema.ResourceData, m any) dia
 	for key := range dataSourceUsers().Schema {
 		if v, ok := d.GetOk(key); ok {
 			switch key {
-			case "attributes":
-				req = req.Attributes(v.(string))
 			case "email":
 				req = req.Email(v.(string))
 			case "groups_by_name":

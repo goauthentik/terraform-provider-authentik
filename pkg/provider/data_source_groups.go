@@ -25,10 +25,6 @@ func dataSourceGroups() *schema.Resource {
 		ReadContext: dataSourceGroupsRead,
 		Description: "Directory --- Get groups list",
 		Schema: map[string]*schema.Schema{
-			"attributes": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
 			"is_superuser": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -96,8 +92,6 @@ func dataSourceGroupsRead(ctx context.Context, d *schema.ResourceData, m any) di
 			v = vv
 		}
 		switch key {
-		case "attributes":
-			req = req.Attributes(v.(string))
 		case "is_superuser":
 			req = req.IsSuperuser(v.(bool))
 		case "members_by_pk":

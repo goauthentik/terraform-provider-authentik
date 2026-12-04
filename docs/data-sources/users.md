@@ -33,7 +33,6 @@ data "authentik_users" "admins" {
 
 ### Optional
 
-- `attributes` (String)
 - `email` (String)
 - `groups_by_name` (List of String)
 - `groups_by_pk` (List of String)
