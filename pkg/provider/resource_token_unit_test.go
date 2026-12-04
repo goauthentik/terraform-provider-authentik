@@ -121,16 +121,20 @@ func TestResourceTokenReadErrors(t *testing.T) {
 		name      string
 		status    int
 		body      string
-		wantError bool
+		wantError string
 		wantID    string
 	}{
-		{"deleted token", http.StatusNotFound, `{"detail":"Not found."}`, false, ""},
-		{"forbidden token", http.StatusForbidden, `{"detail":"Forbidden."}`, true, "service-token"},
+		{"deleted token", http.StatusNotFound, `{"detail":"Not found."}`, "", ""},
+		{"forbidden token", http.StatusForbidden, `{"detail":"Forbidden."}`, "403 Forbidden", "service-token"},
+		{"missing identifier", http.StatusOK, `{
+			"pk": "3fdd6742-e0e9-4a4e-8ffe-e89ba190393d",
+			"user_obj": {"pk":42,"username":"service-account","name":"Service account","uid":"user-42"}
+		}`, "no value given for required property identifier", "service-token"},
 		{"invalid user", http.StatusOK, `{
 			"pk": "3fdd6742-e0e9-4a4e-8ffe-e89ba190393d",
 			"identifier": "service-token",
 			"user_obj": {"pk":42,"username":"service-account","name":"Service account"}
-		}`, true, "service-token"},
+		}`, "no value given for required property date_joined", "service-token"},
 	}
 
 	for _, tc := range tests {
@@ -147,7 +151,12 @@ func TestResourceTokenReadErrors(t *testing.T) {
 
 			diags := resourceTokenRead(t.Context(), d, client)
 
-			assert.Equal(t, tc.wantError, diags.HasError(), "%v", diags)
+			if tc.wantError == "" {
+				assert.False(t, diags.HasError(), "%v", diags)
+			} else {
+				require.True(t, diags.HasError(), "%v", diags)
+				assert.Contains(t, diags[0].Summary, tc.wantError)
+			}
 			assert.Equal(t, tc.wantID, d.Id())
 		})
 	}
