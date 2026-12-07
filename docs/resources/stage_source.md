@@ -32,7 +32,10 @@ resource "authentik_source_oauth" "name" {
 # Create a source stage using the source defined above
 resource "authentik_stage_source" "name" {
   name   = "source-stage"
-  source = authentik_source_oauth.name.id
+  source = authentik_source_oauth.name.uuid
+
+  # Resume the flow instead of denying it when a property used for matching is missing
+  resume_on_match_failures = ["missing_property"]
 }
 ```
 
@@ -45,6 +48,8 @@ resource "authentik_stage_source" "name" {
 
 ### Optional
 
+- `resume_on_match_failures` (List of String) Source matching failures for which the flow is resumed instead of denied. No source connection is created. Allowed values:
+  - `missing_property`
 - `resume_timeout` (String) Format: hours=1;minutes=2;seconds=3. Defaults to `minutes=10`.
 - `source` (String)
 
