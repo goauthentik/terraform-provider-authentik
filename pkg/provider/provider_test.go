@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -40,18 +41,36 @@ func testAccPreCheck(t *testing.T) {
 // (e.g. CI runs for PRs from forks, which don't get access to the license secret)
 func testAccPreCheckEnterprise(t *testing.T) {
 	testAccPreCheck(t)
-	p := Provider("test", false)
-	ac, diags := p.ConfigureContextFunc(t.Context(), schema.TestResourceDataRaw(t, p.Schema, map[string]any{}))
-	if diags.HasError() {
-		t.Fatalf("failed to configure provider: %v", diags)
-	}
-	summary, _, err := ac.(*APIClient).client.EnterpriseAPI.EnterpriseLicenseSummaryRetrieve(t.Context()).Execute()
+	summary, _, err := testAccClient(t).EnterpriseAPI.EnterpriseLicenseSummaryRetrieve(t.Context()).Execute()
 	if err != nil {
 		t.Fatalf("failed to get license summary: %v", err)
 	}
 	if summary.Status != api.LICENSESUMMARYSTATUSENUM_VALID && summary.Status != api.LICENSESUMMARYSTATUSENUM_EXPIRY_SOON {
 		t.Skipf("enterprise license not available (status: %s)", summary.Status)
 	}
+}
+
+func testAccClient(t *testing.T) *api.APIClient {
+	p := Provider("test", false)
+	ac, diags := p.ConfigureContextFunc(t.Context(), schema.TestResourceDataRaw(t, p.Schema, map[string]any{}))
+	if diags.HasError() {
+		t.Fatalf("failed to configure provider: %v", diags)
+	}
+	return ac.(*APIClient).client
+}
+
+// testAccServerAtLeast reports whether the authentik instance under test is at least year.minor,
+// for skipping steps that use fields a newer authentik removed before the API client caught up.
+func testAccServerAtLeast(t *testing.T, year, minor int) bool {
+	v, _, err := testAccClient(t).AdminAPI.AdminVersionRetrieve(t.Context()).Execute()
+	if err != nil {
+		t.Fatalf("failed to get version: %v", err)
+	}
+	var y, m int
+	if _, err := fmt.Sscanf(v.VersionCurrent, "%d.%d", &y, &m); err != nil {
+		t.Fatalf("failed to parse version %q: %v", v.VersionCurrent, err)
+	}
+	return y > year || (y == year && m >= minor)
 }
 
 func testEnvIsSet(k string, t *testing.T) {

@@ -23,7 +23,9 @@ func TestAccResourceProviderGoogleWorkspace(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccResourceProviderGoogleWorkspace(rName+"test", true),
+				// authentik 2027.2 replaced filter_group with group_filters
+				SkipFunc: func() (bool, error) { return testAccServerAtLeast(t, 2027, 2), nil },
+				Config:   testAccResourceProviderGoogleWorkspace(rName+"test", true),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("authentik_provider_google_workspace.name", "name", rName+"test"),
 					resource.TestCheckResourceAttrPair("authentik_provider_google_workspace.name", "filter_group", "authentik_group.group", "id"),
