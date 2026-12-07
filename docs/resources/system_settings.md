@@ -15,6 +15,7 @@ description: |-
 # Configure system settings
 
 resource "authentik_system_settings" "settings" {
+  base_url                     = "https://authentik.company"
   default_user_change_username = true
 }
 ```
@@ -25,6 +26,7 @@ resource "authentik_system_settings" "settings" {
 ### Optional
 
 - `avatars` (String) Defaults to `gravatar,initials`.
+- `base_url` (String) Base URL under which this authentik instance is reachable, e.g. `https://authentik.company`. If not set, the value configured in authentik is kept. Generated.
 - `default_token_duration` (String) Format: hours=1;minutes=2;seconds=3. Defaults to `minutes=30`.
 - `default_token_length` (Number) Defaults to `60`.
 - `default_user_change_email` (Boolean) Defaults to `false`.
