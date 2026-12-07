@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	api "goauthentik.io/api/v3"
 	"goauthentik.io/terraform-provider-authentik/pkg/helpers"
 )
@@ -43,6 +44,14 @@ func resourceSystemSettings() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Default:  "gravatar,initials",
+			},
+			"base_url": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				Description:      "Base URL under which this authentik instance is reachable, e.g. `https://authentik.company`. If not set, the value configured in authentik is kept.",
+				ValidateDiagFunc: validation.ToDiagFunc(validation.IsURLWithHTTPorHTTPS),
+				DiffSuppressFunc: helpers.DiffSuppressBaseURL,
 			},
 			"default_user_change_name": {
 				Type:     schema.TypeBool,
@@ -130,6 +139,7 @@ func resourceSystemSettings() *schema.Resource {
 func resourceSystemSettingsSchemaToProvider(d *schema.ResourceData) (*api.SettingsRequest, diag.Diagnostics) {
 	r := api.SettingsRequest{
 		Avatars:                   new(d.Get("avatars").(string)),
+		BaseUrl:                   helpers.GetP[string](d, "base_url"),
 		DefaultUserChangeName:     new(d.Get("default_user_change_name").(bool)),
 		DefaultUserChangeEmail:    new(d.Get("default_user_change_email").(bool)),
 		DefaultUserChangeUsername: new(d.Get("default_user_change_username").(bool)),
@@ -176,6 +186,7 @@ func resourceSystemSettingsRead(ctx context.Context, d *schema.ResourceData, m a
 	}
 
 	helpers.SetWrapper(d, "avatars", res.Avatars)
+	helpers.SetWrapper(d, "base_url", res.BaseUrl)
 	helpers.SetWrapper(d, "default_user_change_name", res.DefaultUserChangeName)
 	helpers.SetWrapper(d, "default_user_change_email", res.DefaultUserChangeEmail)
 	helpers.SetWrapper(d, "default_user_change_username", res.DefaultUserChangeUsername)
