@@ -50,6 +50,11 @@ resource "authentik_source_ldap" "name" {
 - `password_login_update_internal_password` (Boolean) Defaults to `false`.
 - `property_mappings` (List of String)
 - `property_mappings_group` (List of String)
+- `service_bind_method` (String) Authentication method used for LDAP synchronization and writeback.
+Allowed values:
+  - `simple`
+  - `sasl_external`
+ Defaults to `simple`.
 - `sni` (Boolean) Defaults to `false`.
 - `start_tls` (Boolean) Defaults to `true`.
 - `sync_groups` (Boolean) Defaults to `true`.

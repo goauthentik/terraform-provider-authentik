@@ -34,6 +34,7 @@ func testAccResourceStageAuthenticatorWebAuthn(name string) string {
 	return fmt.Sprintf(`
 resource "authentik_stage_authenticator_webauthn" "name" {
   name              = "%[1]s"
+  additional_accepted_origins = ["https://other.example.com"]
 }
 `, name)
 }

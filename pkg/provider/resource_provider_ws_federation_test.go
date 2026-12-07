@@ -49,6 +49,7 @@ resource "authentik_provider_ws_federation" "name" {
   name               = "%[1]s"
   authorization_flow = data.authentik_flow.default-authorization-flow.id
   invalidation_flow  = data.authentik_flow.default-provider-invalidation-flow.id
+  encryption_algorithm = "http://www.w3.org/2009/xmlenc11#aes128-gcm"
   reply_url          = "http://localhost"
   wtrealm            = "http://localhost"
 }

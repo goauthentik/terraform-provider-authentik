@@ -41,6 +41,7 @@ resource "authentik_stage_authenticator_webauthn" "name" {
 
 ### Optional
 
+- `additional_accepted_origins` (List of String) Additional trusted origins for WebAuthn registration. Matched exactly.
 - `authenticator_attachment` (String) Allowed values:
   - `platform`
   - `cross-platform`

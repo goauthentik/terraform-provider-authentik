@@ -61,6 +61,8 @@ resource "authentik_provider_saml" "name" {
   name               = "%[1]s"
   authorization_flow = data.authentik_flow.default-authorization-flow.id
   invalidation_flow  = data.authentik_flow.default-provider-invalidation-flow.id
+  ignore_force_authn   = true
+  encryption_algorithm = "http://www.w3.org/2009/xmlenc11#aes128-gcm"
   acs_url            = "http://localhost"
   property_mappings  = concat(data.authentik_property_mapping_provider_saml.test.ids, [
     authentik_property_mapping_provider_saml.name.id

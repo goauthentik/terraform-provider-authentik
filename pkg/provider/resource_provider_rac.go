@@ -49,6 +49,24 @@ func resourceProviderRAC() *schema.Resource {
 				DiffSuppressFunc: helpers.DiffSuppressJSON,
 				ValidateDiagFunc: helpers.ValidateJSON,
 			},
+			"access_group": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: "Only devices in this access group can be accessed through this provider. When left empty, every device the user has access to can be accessed.",
+			},
+			"maximum_connections": {
+				Type:        schema.TypeInt,
+				Optional:    true,
+				Default:     1,
+				Description: "Maximum concurrent connections to a single device. Can be set to -1 to disable the limit.",
+			},
+			"auth_mode": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Default:          api.RACPROVIDERAUTHMODEENUM_PROMPT,
+				Description:      helpers.EnumToDescription(api.AllowedRACProviderAuthModeEnumEnumValues),
+				ValidateDiagFunc: helpers.StringInEnum(api.AllowedRACProviderAuthModeEnumEnumValues),
+			},
 			"connection_expiry": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -67,6 +85,9 @@ func resourceProviderRACSchemaToProvider(d *schema.ResourceData) (*api.RACProvid
 		PropertyMappings:   helpers.CastSlice[string](d, "property_mappings"),
 		ConnectionExpiry:   new(d.Get("connection_expiry").(string)),
 		AuthenticationFlow: *api.NewNullableString(helpers.GetP[string](d, "authentication_flow")),
+		AccessGroup:        *api.NewNullableString(helpers.GetP[string](d, "access_group")),
+		MaximumConnections: helpers.GetIntP(d, "maximum_connections"),
+		AuthMode:           api.RACProviderAuthModeEnum(d.Get("auth_mode").(string)).Ptr(),
 	}
 	attr, err := helpers.GetJSON[map[string]any](d, ("settings"))
 	r.Settings = attr
@@ -105,6 +126,9 @@ func resourceProviderRACRead(ctx context.Context, d *schema.ResourceData, m any)
 	helpers.SetWrapper(d, "authentication_flow", res.AuthenticationFlow.Get())
 	helpers.SetWrapper(d, "authorization_flow", res.AuthorizationFlow)
 	helpers.SetWrapper(d, "connection_expiry", res.ConnectionExpiry)
+	helpers.SetWrapper(d, "access_group", res.AccessGroup.Get())
+	helpers.SetWrapper(d, "maximum_connections", res.MaximumConnections)
+	helpers.SetWrapper(d, "auth_mode", res.AuthMode)
 	helpers.SetWrapper(d, "property_mappings", helpers.ListConsistentMerge(
 		helpers.CastSlice[string](d, "property_mappings"),
 		res.PropertyMappings,

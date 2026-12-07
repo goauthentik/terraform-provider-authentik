@@ -39,6 +39,8 @@ data "authentik_flow" "default-authorization-flow" {
 resource "authentik_provider_rac" "name" {
   name  = "%[1]s"
   authorization_flow = data.authentik_flow.default-authorization-flow.id
+  maximum_connections = 5
+  auth_mode = "static"
 }
 `, name)
 }

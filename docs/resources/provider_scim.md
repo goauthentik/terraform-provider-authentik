@@ -41,8 +41,11 @@ resource "authentik_provider_scim" "name" {
 
 ### Optional
 
+- `auth_basic_password` (String, Sensitive) Password used for Basic authentication
+- `auth_basic_user` (String) Username used for Basic authentication
 - `auth_mode` (String) Allowed values:
   - `token`
+  - `basic`
   - `oauth`
   - `oauth_interactive`
  Defaults to `token`.

@@ -23,7 +23,9 @@ func TestAccResourceProviderMicrosoftEntra(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccResourceProviderMicrosoftEntra(rName+"test", true),
+				// authentik 2027.2 replaced filter_group with group_filters
+				SkipFunc: func() (bool, error) { return testAccServerAtLeast(t, 2027, 2), nil },
+				Config:   testAccResourceProviderMicrosoftEntra(rName+"test", true),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("authentik_provider_microsoft_entra.name", "name", rName+"test"),
 					resource.TestCheckResourceAttrPair("authentik_provider_microsoft_entra.name", "filter_group", "authentik_group.group", "id"),

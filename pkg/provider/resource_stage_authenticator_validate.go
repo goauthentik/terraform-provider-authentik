@@ -67,6 +67,14 @@ func resourceStageAuthenticatorValidate() *schema.Resource {
 					Type: schema.TypeString,
 				},
 			},
+			"webauthn_additional_accepted_origins": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "Additional trusted origins for WebAuthn authentication. Matched exactly.",
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"webauthn_hints": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -125,6 +133,7 @@ func resourceStageAuthenticatorValidateSchemaToProvider(d *schema.ResourceData) 
 		hints = append(hints, api.WebAuthnHintEnum(hintS.(string)))
 	}
 	r.WebauthnHints = hints
+	r.WebauthnAdditionalAcceptedOrigins = helpers.CastSlice[string](d, "webauthn_additional_accepted_origins")
 	return &r
 }
 
@@ -165,6 +174,10 @@ func resourceStageAuthenticatorValidateRead(ctx context.Context, d *schema.Resou
 		res.WebauthnAllowedDeviceTypes,
 	))
 	helpers.SetWrapper(d, "webauthn_hints", res.WebauthnHints)
+	helpers.SetWrapper(d, "webauthn_additional_accepted_origins", helpers.ListConsistentMerge(
+		helpers.CastSlice[string](d, "webauthn_additional_accepted_origins"),
+		res.WebauthnAdditionalAcceptedOrigins,
+	))
 	helpers.SetWrapper(d, "email_otp_throttling_factor", res.EmailOtpThrottlingFactor)
 	helpers.SetWrapper(d, "sms_otp_throttling_factor", res.SmsOtpThrottlingFactor)
 	helpers.SetWrapper(d, "totp_otp_throttling_factor", res.TotpOtpThrottlingFactor)

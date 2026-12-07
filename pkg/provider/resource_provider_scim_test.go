@@ -36,6 +36,8 @@ resource "authentik_provider_scim" "name" {
   name  = "%[1]s"
   url   = "http://localhost"
   token = "foo"
+  auth_basic_user = "user"
+  auth_basic_password = "password"
 }
 `, name)
 }

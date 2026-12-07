@@ -19,7 +19,7 @@ func init() {
 	flags := api.PatchedSettingsRequestFlags{
 		CoreDefaultAppAccess:               false,
 		FlowsContinuousLogin:               false,
-		FlowsRefreshOthers:                 false,
+		RbacCustomPermissions:              false,
 		EnterpriseAuditIncludeExpandedDiff: false,
 	}
 	f, err := json.Marshal(flags)

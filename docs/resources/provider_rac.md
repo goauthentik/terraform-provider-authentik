@@ -21,8 +21,14 @@ description: |-
 
 ### Optional
 
+- `access_group` (String) Only devices in this access group can be accessed through this provider. When left empty, every device the user has access to can be accessed.
+- `auth_mode` (String) Allowed values:
+  - `static`
+  - `prompt`
+ Defaults to `prompt`.
 - `authentication_flow` (String)
 - `connection_expiry` (String) Format: hours=1;minutes=2;seconds=3. Defaults to `seconds=0`.
+- `maximum_connections` (Number) Maximum concurrent connections to a single device. Can be set to -1 to disable the limit. Defaults to `1`.
 - `property_mappings` (List of String)
 - `settings` (String) JSON format expected. Use `jsonencode()` to pass objects. Defaults to `{}`.
 

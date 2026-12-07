@@ -57,6 +57,13 @@ func resourceSourceLDAP() *schema.Resource {
 				Required:  true,
 				Sensitive: true,
 			},
+			"service_bind_method": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Default:          api.SERVICEBINDMETHODENUM_SIMPLE,
+				Description:      "Authentication method used for LDAP synchronization and writeback.\n" + helpers.EnumToDescription(api.AllowedServiceBindMethodEnumEnumValues),
+				ValidateDiagFunc: helpers.StringInEnum(api.AllowedServiceBindMethodEnumEnumValues),
+			},
 			"start_tls": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -172,12 +179,13 @@ func resourceSourceLDAPSchemaToSource(d *schema.ResourceData) *api.LDAPSourceReq
 		Enabled:          new(d.Get("enabled").(bool)),
 		UserPathTemplate: new(d.Get("user_path_template").(string)),
 
-		BaseDn:       d.Get("base_dn").(string),
-		ServerUri:    d.Get("server_uri").(string),
-		BindCn:       new(d.Get("bind_cn").(string)),
-		BindPassword: new(d.Get("bind_password").(string)),
-		StartTls:     new(d.Get("start_tls").(bool)),
-		Sni:          new(d.Get("sni").(bool)),
+		BaseDn:            d.Get("base_dn").(string),
+		ServerUri:         d.Get("server_uri").(string),
+		BindCn:            new(d.Get("bind_cn").(string)),
+		BindPassword:      new(d.Get("bind_password").(string)),
+		ServiceBindMethod: api.ServiceBindMethodEnum(d.Get("service_bind_method").(string)).Ptr(),
+		StartTls:          new(d.Get("start_tls").(bool)),
+		Sni:               new(d.Get("sni").(bool)),
 
 		AdditionalUserDn:        new(d.Get("additional_user_dn").(string)),
 		AdditionalGroupDn:       new(d.Get("additional_group_dn").(string)),
@@ -232,6 +240,7 @@ func resourceSourceLDAPRead(ctx context.Context, d *schema.ResourceData, m any) 
 	helpers.SetWrapper(d, "base_dn", res.BaseDn)
 	helpers.SetWrapper(d, "server_uri", res.ServerUri)
 	helpers.SetWrapper(d, "bind_cn", res.BindCn)
+	helpers.SetWrapper(d, "service_bind_method", res.ServiceBindMethod)
 	helpers.SetWrapper(d, "start_tls", res.StartTls)
 	helpers.SetWrapper(d, "sni", res.Sni)
 	helpers.SetWrapper(d, "base_dn", res.BaseDn)

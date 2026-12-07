@@ -8,9 +8,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 )
 
+// TestAccResourceObjectAttribute doesn't run in parallel: while its required user attribute
+// exists, authentik rejects every user created or updated without it, which breaks the other
+// tests that manage users. Go runs non-parallel tests before resuming the parallel ones.
 func TestAccResourceObjectAttribute(t *testing.T) {
 	rName := acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum)
-	resource.ParallelTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:          func() { testAccPreCheck(t) },
 		ProviderFactories: providerFactories,
 		Steps: []resource.TestStep{

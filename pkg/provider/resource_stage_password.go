@@ -42,6 +42,22 @@ func resourceStagePassword() *schema.Resource {
 				Optional: true,
 				Default:  5,
 			},
+			"failed_attempts_before_lockout": {
+				Type:        schema.TypeInt,
+				Optional:    true,
+				Default:     0,
+				Description: "How many consecutive failed attempts lock the user's password until an administrator unlocks it. Set to 0 to never lock.",
+			},
+			"last_attempt_warning_message": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: "Warning shown when the user has one password attempt remaining. Leave blank to show no warning.",
+			},
+			"lockout_message": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: "Message shown when the user's password has been locked. Leave blank to show a generic authentication error.",
+			},
 			"allow_show_password": {
 				Type:     schema.TypeBool,
 				Default:  false,
@@ -53,10 +69,13 @@ func resourceStagePassword() *schema.Resource {
 
 func resourceStagePasswordSchemaToProvider(d *schema.ResourceData) *api.PasswordStageRequest {
 	r := api.PasswordStageRequest{
-		Name:                       d.Get("name").(string),
-		AllowShowPassword:          new(d.Get("allow_show_password").(bool)),
-		ConfigureFlow:              *api.NewNullableString(helpers.GetP[string](d, "configure_flow")),
-		FailedAttemptsBeforeCancel: helpers.GetIntP(d, "failed_attempts_before_cancel"),
+		Name:                        d.Get("name").(string),
+		AllowShowPassword:           new(d.Get("allow_show_password").(bool)),
+		ConfigureFlow:               *api.NewNullableString(helpers.GetP[string](d, "configure_flow")),
+		FailedAttemptsBeforeCancel:  helpers.GetIntP(d, "failed_attempts_before_cancel"),
+		FailedAttemptsBeforeLockout: helpers.GetIntP(d, "failed_attempts_before_lockout"),
+		LastAttemptWarningMessage:   new(d.Get("last_attempt_warning_message").(string)),
+		LockoutMessage:              new(d.Get("lockout_message").(string)),
 	}
 
 	backend := make([]api.BackendsEnum, 0)
@@ -94,6 +113,9 @@ func resourceStagePasswordRead(ctx context.Context, d *schema.ResourceData, m an
 	helpers.SetWrapper(d, "backends", res.Backends)
 	helpers.SetWrapper(d, "configure_flow", res.ConfigureFlow.Get())
 	helpers.SetWrapper(d, "failed_attempts_before_cancel", res.FailedAttemptsBeforeCancel)
+	helpers.SetWrapper(d, "failed_attempts_before_lockout", res.FailedAttemptsBeforeLockout)
+	helpers.SetWrapper(d, "last_attempt_warning_message", res.LastAttemptWarningMessage)
+	helpers.SetWrapper(d, "lockout_message", res.LockoutMessage)
 	helpers.SetWrapper(d, "allow_show_password", res.AllowShowPassword)
 	return diags
 }

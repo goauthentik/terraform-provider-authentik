@@ -64,6 +64,14 @@ func resourceStageAuthenticatorWebAuthn() *schema.Resource {
 				Type:     schema.TypeInt,
 				Optional: true,
 			},
+			"additional_accepted_origins": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "Additional trusted origins for WebAuthn registration. Matched exactly.",
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"hints": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -79,13 +87,14 @@ func resourceStageAuthenticatorWebAuthn() *schema.Resource {
 
 func resourceStageAuthenticatorWebAuthnSchemaToProvider(d *schema.ResourceData) *api.AuthenticatorWebAuthnStageRequest {
 	r := api.AuthenticatorWebAuthnStageRequest{
-		Name:                   d.Get("name").(string),
-		UserVerification:       api.UserVerificationEnum(d.Get("user_verification").(string)).Ptr(),
-		ResidentKeyRequirement: api.UserVerificationEnum(d.Get("resident_key_requirement").(string)).Ptr(),
-		DeviceTypeRestrictions: helpers.CastSlice[string](d, "device_type_restrictions"),
-		FriendlyName:           helpers.GetP[string](d, "friendly_name"),
-		ConfigureFlow:          *api.NewNullableString(helpers.GetP[string](d, "configure_flow")),
-		MaxAttempts:            helpers.GetIntP(d, "max_attempts"),
+		Name:                      d.Get("name").(string),
+		UserVerification:          api.UserVerificationEnum(d.Get("user_verification").(string)).Ptr(),
+		ResidentKeyRequirement:    api.UserVerificationEnum(d.Get("resident_key_requirement").(string)).Ptr(),
+		DeviceTypeRestrictions:    helpers.CastSlice[string](d, "device_type_restrictions"),
+		FriendlyName:              helpers.GetP[string](d, "friendly_name"),
+		ConfigureFlow:             *api.NewNullableString(helpers.GetP[string](d, "configure_flow")),
+		MaxAttempts:               helpers.GetIntP(d, "max_attempts"),
+		AdditionalAcceptedOrigins: helpers.CastSlice[string](d, "additional_accepted_origins"),
 	}
 
 	hints := make([]api.WebAuthnHintEnum, 0)
@@ -135,6 +144,10 @@ func resourceStageAuthenticatorWebAuthnRead(ctx context.Context, d *schema.Resou
 	))
 	helpers.SetWrapper(d, "max_attempts", res.MaxAttempts)
 	helpers.SetWrapper(d, "hints", res.Hints)
+	helpers.SetWrapper(d, "additional_accepted_origins", helpers.ListConsistentMerge(
+		helpers.CastSlice[string](d, "additional_accepted_origins"),
+		res.AdditionalAcceptedOrigins,
+	))
 	return diags
 }
 
