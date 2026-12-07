@@ -123,25 +123,19 @@ func dataSourceUsersRead(ctx context.Context, d *schema.ResourceData, m any) dia
 		}
 	}
 
+	rawUsers, hr, err := helpers.Paginator(req, helpers.PaginatorOptions{
+		PageSize: 20,
+	})
+	if err != nil {
+		return helpers.HTTPToDiag(d, hr, err)
+	}
 	users := make([]map[string]any, 0)
-	for page := int32(1); true; page++ {
-		req = req.Page(page)
-		res, hr, err := req.Execute()
+	for _, user := range rawUsers {
+		u, err := mapFromUser(user)
 		if err != nil {
-			return helpers.HTTPToDiag(d, hr, err)
+			return diag.FromErr(err)
 		}
-
-		for _, userRes := range res.Results {
-			u, err := mapFromUser(userRes)
-			if err != nil {
-				return diag.FromErr(err)
-			}
-			users = append(users, u)
-		}
-
-		if res.Pagination.Next == 0 {
-			break
-		}
+		users = append(users, u)
 	}
 
 	d.SetId("0")

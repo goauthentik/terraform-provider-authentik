@@ -113,25 +113,19 @@ func dataSourceGroupsRead(ctx context.Context, d *schema.ResourceData, m any) di
 		}
 	}
 
+	rawGroups, hr, err := helpers.Paginator(req, helpers.PaginatorOptions{
+		PageSize: 20,
+	})
+	if err != nil {
+		return helpers.HTTPToDiag(d, hr, err)
+	}
 	groups := make([]map[string]any, 0)
-	for page := int32(1); true; page++ {
-		req = req.Page(page)
-		res, hr, err := req.Execute()
+	for _, group := range rawGroups {
+		u, err := mapFromGroup(group)
 		if err != nil {
-			return helpers.HTTPToDiag(d, hr, err)
+			return diag.FromErr(err)
 		}
-
-		for _, groupRes := range res.Results {
-			u, err := mapFromGroup(groupRes)
-			if err != nil {
-				return diag.FromErr(err)
-			}
-			groups = append(groups, u)
-		}
-
-		if res.Pagination.Next == 0 {
-			break
-		}
+		groups = append(groups, u)
 	}
 
 	d.SetId("0")
