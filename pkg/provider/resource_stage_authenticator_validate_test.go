@@ -101,6 +101,7 @@ resource "authentik_stage_authenticator_totp" "name" {
 resource "authentik_stage_authenticator_validate" "name" {
   name              = "%[1]s"
   device_classes = ["static"]
+  webauthn_additional_accepted_origins = ["https://other.example.com"]
   not_configured_action = "%[2]s"
   configuration_stages = [
     authentik_stage_authenticator_totp.name.id,

@@ -46,6 +46,12 @@ func resourcePolicyBinding() *schema.Resource {
 				Type:     schema.TypeInt,
 				Required: true,
 			},
+			"dry_run": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Default:     false,
+				Description: "Execute the policy but ignore its result.",
+			},
 			"negate": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -75,6 +81,7 @@ func resourcePolicyBindingSchemaToModel(d *schema.ResourceData) *api.PolicyBindi
 		Target:        d.Get("target").(string),
 		Order:         int32(d.Get("order").(int)),
 		Negate:        new(d.Get("negate").(bool)),
+		DryRun:        new(d.Get("dry_run").(bool)),
 		Enabled:       new(d.Get("enabled").(bool)),
 		Timeout:       new(int32(d.Get("timeout").(int))),
 		FailureResult: new(d.Get("failure_result").(bool)),
@@ -114,6 +121,7 @@ func resourcePolicyBindingRead(ctx context.Context, d *schema.ResourceData, m an
 	helpers.SetWrapper(d, "group", res.Group.Get())
 	helpers.SetWrapper(d, "order", res.Order)
 	helpers.SetWrapper(d, "negate", res.Negate)
+	helpers.SetWrapper(d, "dry_run", res.DryRun)
 	helpers.SetWrapper(d, "enabled", res.Enabled)
 	helpers.SetWrapper(d, "timeout", res.Timeout)
 	helpers.SetWrapper(d, "failure_result", res.FailureResult)

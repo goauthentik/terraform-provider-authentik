@@ -41,6 +41,7 @@ resource "authentik_stage_authenticator_validate" "name" {
 - `sms_otp_throttling_factor` (Number) Defaults to `1`.
 - `static_otp_throttling_factor` (Number) Defaults to `1`.
 - `totp_otp_throttling_factor` (Number) Defaults to `1`.
+- `webauthn_additional_accepted_origins` (List of String) Additional trusted origins for WebAuthn authentication. Matched exactly.
 - `webauthn_allowed_device_types` (List of String)
 - `webauthn_hints` (List of String)
 - `webauthn_user_verification` (String) Allowed values:

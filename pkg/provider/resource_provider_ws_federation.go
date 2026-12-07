@@ -109,6 +109,13 @@ func resourceProviderWSFederation() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"encryption_algorithm": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Default:          api.ENCRYPTIONALGORITHMENUM_HTTP___WWW_W3_ORG_2009_XMLENC11AES256_GCM,
+				Description:      helpers.EnumToDescription(api.AllowedEncryptionAlgorithmEnumEnumValues),
+				ValidateDiagFunc: helpers.StringInEnum(api.AllowedEncryptionAlgorithmEnumEnumValues),
+			},
 			"sign_logout_request": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -136,6 +143,7 @@ func resourceProviderWSFederationSchemaToProvider(d *schema.ResourceData) *api.W
 		NameIdMapping:               *api.NewNullableString(helpers.GetP[string](d, "name_id_mapping")),
 		AuthnContextClassRefMapping: *api.NewNullableString(helpers.GetP[string](d, "authn_context_class_ref_mapping")),
 		EncryptionKp:                *api.NewNullableString(helpers.GetP[string](d, "encryption_kp")),
+		EncryptionAlgorithm:         api.EncryptionAlgorithmEnum(d.Get("encryption_algorithm").(string)).Ptr(),
 		SigningKp:                   *api.NewNullableString(helpers.GetP[string](d, "signing_kp")),
 		SignLogoutRequest:           helpers.GetP[bool](d, "sign_logout_request"),
 	}
@@ -187,6 +195,7 @@ func resourceProviderWSFederationRead(ctx context.Context, d *schema.ResourceDat
 	helpers.SetWrapper(d, "authn_context_class_ref_mapping", res.AuthnContextClassRefMapping.Get())
 	helpers.SetWrapper(d, "signing_kp", res.SigningKp.Get())
 	helpers.SetWrapper(d, "encryption_kp", res.EncryptionKp.Get())
+	helpers.SetWrapper(d, "encryption_algorithm", res.EncryptionAlgorithm)
 	helpers.SetWrapper(d, "digest_algorithm", res.DigestAlgorithm)
 	helpers.SetWrapper(d, "signature_algorithm", res.SignatureAlgorithm)
 

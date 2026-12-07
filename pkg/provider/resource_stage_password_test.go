@@ -35,6 +35,8 @@ func testAccResourceStagePassword(name string) string {
 resource "authentik_stage_password" "name" {
   name              = "%[1]s"
   backends = ["authentik.core.auth.InbuiltBackend"]
+  failed_attempts_before_lockout = 3
+  lockout_message = "locked"
 }
 `, name)
 }

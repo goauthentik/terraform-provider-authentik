@@ -79,6 +79,7 @@ resource "authentik_policy_binding" "binding" {
   target = authentik_application.name.uuid
   policy = authentik_policy_dummy.name.id
   order = %[2]d
+  dry_run = true
 }
 `, name, order)
 }

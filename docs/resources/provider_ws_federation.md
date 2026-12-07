@@ -34,6 +34,12 @@ description: |-
   - `http://www.w3.org/2001/04/xmldsig-more#sha384`
   - `http://www.w3.org/2001/04/xmlenc#sha512`
  Defaults to `http://www.w3.org/2001/04/xmlenc#sha256`.
+- `encryption_algorithm` (String) Allowed values:
+  - `http://www.w3.org/2001/04/xmlenc#aes128-cbc`
+  - `http://www.w3.org/2001/04/xmlenc#aes256-cbc`
+  - `http://www.w3.org/2009/xmlenc11#aes128-gcm`
+  - `http://www.w3.org/2009/xmlenc11#aes256-gcm`
+ Defaults to `http://www.w3.org/2009/xmlenc11#aes256-gcm`.
 - `encryption_kp` (String)
 - `name_id_mapping` (String)
 - `property_mappings` (List of String)

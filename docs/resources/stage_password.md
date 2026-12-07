@@ -33,6 +33,9 @@ resource "authentik_stage_password" "test" {
 - `allow_show_password` (Boolean) Defaults to `false`.
 - `configure_flow` (String)
 - `failed_attempts_before_cancel` (Number) Defaults to `5`.
+- `failed_attempts_before_lockout` (Number) How many consecutive failed attempts lock the user's password until an administrator unlocks it. Set to 0 to never lock. Defaults to `0`.
+- `last_attempt_warning_message` (String) Warning shown when the user has one password attempt remaining. Leave blank to show no warning.
+- `lockout_message` (String) Message shown when the user's password has been locked. Leave blank to show a generic authentication error.
 
 ### Read-Only
 

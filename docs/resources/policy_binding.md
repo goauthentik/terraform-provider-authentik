@@ -58,6 +58,7 @@ resource "authentik_policy_binding" "app-access" {
 
 ### Optional
 
+- `dry_run` (Boolean) Execute the policy but ignore its result. Defaults to `false`.
 - `enabled` (Boolean) Defaults to `true`.
 - `failure_result` (Boolean) Defaults to `false`.
 - `group` (String) UUID of the group

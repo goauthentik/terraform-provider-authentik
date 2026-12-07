@@ -150,6 +150,27 @@ func resourceProviderSAML() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"encryption_algorithm": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Default:          api.ENCRYPTIONALGORITHMENUM_HTTP___WWW_W3_ORG_2009_XMLENC11AES256_GCM,
+				Description:      helpers.EnumToDescription(api.AllowedEncryptionAlgorithmEnumEnumValues),
+				ValidateDiagFunc: helpers.StringInEnum(api.AllowedEncryptionAlgorithmEnumEnumValues),
+			},
+			"ignore_force_authn": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Default:     false,
+				Description: "When enabled, the ForceAuthn attribute set by the Service Provider on an AuthnRequest is ignored and an existing session is used.",
+			},
+			"jwt_federation_providers": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "OAuth2 providers which can exchange their JWTs for a SAML Response of this provider via token exchange.",
+				Elem: &schema.Schema{
+					Type: schema.TypeInt,
+				},
+			},
 			"sp_binding": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -222,6 +243,9 @@ func resourceProviderSAMLSchemaToProvider(d *schema.ResourceData) *api.SAMLProvi
 		NameIdMapping:               *api.NewNullableString(helpers.GetP[string](d, "name_id_mapping")),
 		AuthnContextClassRefMapping: *api.NewNullableString(helpers.GetP[string](d, "authn_context_class_ref_mapping")),
 		EncryptionKp:                *api.NewNullableString(helpers.GetP[string](d, "encryption_kp")),
+		EncryptionAlgorithm:         api.EncryptionAlgorithmEnum(d.Get("encryption_algorithm").(string)).Ptr(),
+		IgnoreForceAuthn:            new(d.Get("ignore_force_authn").(bool)),
+		JwtFederationProviders:      helpers.CastSliceInt32(d.Get("jwt_federation_providers").([]any)),
 		SigningKp:                   *api.NewNullableString(helpers.GetP[string](d, "signing_kp")),
 		VerificationKp:              *api.NewNullableString(helpers.GetP[string](d, "verification_kp")),
 		DefaultRelayState:           helpers.GetP[string](d, "default_relay_state"),
@@ -284,6 +308,12 @@ func resourceProviderSAMLRead(ctx context.Context, d *schema.ResourceData, m any
 	helpers.SetWrapper(d, "signing_kp", res.SigningKp.Get())
 	helpers.SetWrapper(d, "verification_kp", res.VerificationKp.Get())
 	helpers.SetWrapper(d, "encryption_kp", res.EncryptionKp.Get())
+	helpers.SetWrapper(d, "encryption_algorithm", res.EncryptionAlgorithm)
+	helpers.SetWrapper(d, "ignore_force_authn", res.IgnoreForceAuthn)
+	helpers.SetWrapper(d, "jwt_federation_providers", helpers.ListConsistentMerge(
+		helpers.CastSlice[int](d, "jwt_federation_providers"),
+		helpers.Slice32ToInt(res.JwtFederationProviders),
+	))
 	helpers.SetWrapper(d, "digest_algorithm", res.DigestAlgorithm)
 	helpers.SetWrapper(d, "signature_algorithm", res.SignatureAlgorithm)
 	helpers.SetWrapper(d, "default_relay_state", res.DefaultRelayState)

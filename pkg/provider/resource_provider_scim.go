@@ -46,6 +46,17 @@ func resourceProviderSCIM() *schema.Resource {
 				Description:      helpers.EnumToDescription(api.AllowedSCIMAuthenticationModeEnumEnumValues),
 				ValidateDiagFunc: helpers.StringInEnum(api.AllowedSCIMAuthenticationModeEnumEnumValues),
 			},
+			"auth_basic_user": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: "Username used for Basic authentication",
+			},
+			"auth_basic_password": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Sensitive:   true,
+				Description: "Password used for Basic authentication",
+			},
 			"auth_oauth": {
 				Type:        schema.TypeString,
 				Optional:    true,
@@ -121,6 +132,8 @@ func resourceProviderSCIMSchemaToProvider(d *schema.ResourceData) (*api.SCIMProv
 		AuthMode:                          helpers.CastString[api.SCIMAuthenticationModeEnum](helpers.GetP[string](d, "auth_mode")),
 		AuthOauth:                         *api.NewNullableString(helpers.GetP[string](d, "auth_oauth")),
 		Token:                             helpers.GetP[string](d, "token"),
+		AuthBasicUser:                     helpers.GetP[string](d, "auth_basic_user"),
+		AuthBasicPassword:                 helpers.GetP[string](d, "auth_basic_password"),
 		PropertyMappings:                  helpers.CastSlice[string](d, "property_mappings"),
 		PropertyMappingsGroup:             helpers.CastSlice[string](d, "property_mappings_group"),
 		ExcludeUsersServiceAccount:        new(d.Get("exclude_users_service_account").(bool)),
@@ -183,6 +196,7 @@ func resourceProviderSCIMRead(ctx context.Context, d *schema.ResourceData, m any
 	helpers.SetWrapper(d, "dry_run", res.DryRun)
 	helpers.SetWrapper(d, "compatibility_mode", res.CompatibilityMode)
 	helpers.SetWrapper(d, "auth_mode", res.AuthMode)
+	helpers.SetWrapper(d, "auth_basic_user", res.AuthBasicUser)
 	helpers.SetWrapper(d, "auth_oauth", res.AuthOauth.Get())
 	helpers.SetWrapper(d, "service_provider_config_cache_timeout", res.ServiceProviderConfigCacheTimeout)
 	helpers.SetWrapper(d, "sync_page_timeout", res.SyncPageTimeout)
