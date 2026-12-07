@@ -141,27 +141,32 @@ func resourceUserOffboardingDelete(ctx context.Context, d *schema.ResourceData, 
 	return diag.Diagnostics{}
 }
 
-// userOffboardingWithoutRule decodes a successful response that the client rejected because
-// `rule_obj` is null. authentik 2026.11 returns null for every offboarding that no expiration
-// rule created, but its schema marks `rule_obj` as a required object. The provider doesn't use
-// `rule_obj`, so it's decoded as an empty rule. Remove this once the client marks it nullable.
-func userOffboardingWithoutRule(res *api.UserOffboarding, hr *http.Response, err error) (*api.UserOffboarding, error) {
+// withNullObject decodes a successful response that the client rejected because the nested
+// object in `field` is null. authentik 2026.11 returns null for `rule_obj` on offboardings that no
+// expiration rule created and for `group_obj` on expiration rules without a group, but its schema
+// marks both as required objects. The provider doesn't use these objects, so they're decoded from
+// `placeholder`. Remove this once the client marks them nullable.
+func withNullObject[T any](res *T, hr *http.Response, err error, field, placeholder string) (*T, error) {
 	var apiErr *api.GenericOpenAPIError
 	if err == nil || hr == nil || hr.StatusCode >= http.StatusMultipleChoices || !errors.As(err, &apiErr) {
 		return res, err
 	}
 	var body map[string]json.RawMessage
-	if json.Unmarshal(apiErr.Body(), &body) != nil || string(body["rule_obj"]) != "null" {
+	if json.Unmarshal(apiErr.Body(), &body) != nil || string(body[field]) != "null" {
 		return res, err
 	}
-	body["rule_obj"] = json.RawMessage(`{"pk":"","name":""}`)
+	body[field] = json.RawMessage(placeholder)
 	patched, merr := json.Marshal(body)
 	if merr != nil {
 		return res, err
 	}
-	var out api.UserOffboarding
+	var out T
 	if json.Unmarshal(patched, &out) != nil {
 		return res, err
 	}
 	return &out, nil
+}
+
+func userOffboardingWithoutRule(res *api.UserOffboarding, hr *http.Response, err error) (*api.UserOffboarding, error) {
+	return withNullObject(res, hr, err, "rule_obj", `{"pk":"","name":""}`)
 }

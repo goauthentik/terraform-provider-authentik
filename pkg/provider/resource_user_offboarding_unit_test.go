@@ -79,3 +79,20 @@ func TestUserOffboardingWithoutRuleKeepsOtherErrors(t *testing.T) {
 func replaceRuleObj(body, ruleObj string) string {
 	return strings.Replace(body, "RULE_OBJ", ruleObj, 1)
 }
+
+// authentik 2026.11 returns "group_obj": null for expiration rules without a group.
+func TestResourceUserExpirationRuleReadNullGroup(t *testing.T) {
+	client := testUserOffboardingClient(t, http.StatusOK, `{"pk":"r","pbm_uuid":"p","name":"rule","enabled":false,`+
+		`"activity_basis":"last_login","group":null,"group_obj":null,"user_types":["internal","external"],`+
+		`"inactivity_duration":"days=90","action":"deactivate","revoke_sessions":true,"revoke_tokens":true,`+
+		`"warn_before":null,"notification_transports":[],"exclude_superusers":true,"policy_engine_mode":"any"}`)
+	d := schema.TestResourceDataRaw(t, resourceUserExpirationRule().Schema, map[string]any{})
+	d.SetId("r")
+
+	diags := resourceUserExpirationRuleRead(context.Background(), d, client)
+	require.False(t, diags.HasError(), "%v", diags)
+	assert.Equal(t, "rule", d.Get("name"))
+	assert.Equal(t, "last_login", d.Get("activity_basis"))
+	assert.Equal(t, "", d.Get("group"))
+	assert.Equal(t, []any{"internal", "external"}, d.Get("user_types"))
+}
