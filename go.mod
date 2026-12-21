@@ -8,7 +8,7 @@ require (
 	github.com/hashicorp/terraform-plugin-sdk v1.17.2
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.41.1
 	github.com/stretchr/testify v1.12.1
-	goauthentik.io/api/v3 v3.2026110.0
+	goauthentik.io/api/v3 v3.2026110.1
 )
 
 require (
