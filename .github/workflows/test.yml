@@ -82,12 +82,12 @@ jobs:
           paths: junit.xml
           show: "fail"
       - if: ${{ always() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           flags: unittest
           use_oidc: true
       - if: ${{ always() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           flags: unittest
           use_oidc: true
@@ -146,12 +146,12 @@ jobs:
           paths: junit.xml
           show: "fail"
       - if: ${{ always() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           flags: authentik-${{ matrix.authentik_version }}
           use_oidc: true
       - if: ${{ always() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v5
         with:
           flags: authentik-${{ matrix.authentik_version }}
           use_oidc: true
