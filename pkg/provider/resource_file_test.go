@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -128,7 +129,9 @@ func TestAccResourceFile_Existing(t *testing.T) {
 			_, err := uploadFile(t.Context(), c, name, []byte(testFileSVG))
 			require.NoError(t, err)
 			t.Cleanup(func() {
-				_, _ = c.client.AdminAPI.AdminFileDestroy(t.Context()).Name(name).Execute()
+				// The context of the test is already cancelled here
+				_, err := c.client.AdminAPI.AdminFileDestroy(context.Background()).Name(name).Execute()
+				assert.NoError(t, err)
 			})
 		},
 		ProviderFactories: providerFactories,
@@ -227,6 +230,8 @@ type fakeFileServer struct {
 	files map[string]string
 	// failUploads is the amount of uploads to reject
 	failUploads int
+	// failListAfterUpload rejects listing files once there is one
+	failListAfterUpload bool
 	// downloadURL overrides where files are downloaded from
 	downloadURL string
 	downloads   []*http.Request
@@ -236,6 +241,10 @@ func newFakeFileServer(t *testing.T) *fakeFileServer {
 	s := &fakeFileServer{files: map[string]string{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v3/admin/file/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if s.failListAfterUpload && len(s.files) > 0 {
+			http.Error(w, "list rejected", http.StatusInternalServerError)
+			return
+		}
 		files := []map[string]string{}
 		for name := range s.files {
 			base := s.downloadURL
@@ -294,6 +303,38 @@ func testFileResourceData(t *testing.T, content string) *schema.ResourceData {
 	return d
 }
 
+// An error after the upload would taint the resource, which can't be replaced as its own file already exists
+func TestResourceFile_CreateSucceedsAfterUpload(t *testing.T) {
+	newData := func() *schema.ResourceData {
+		return schema.TestResourceDataRaw(t, resourceFile().Schema, map[string]any{"name": "a.svg", "content": "content"})
+	}
+
+	t.Run("unreachable storage", func(t *testing.T) {
+		s := newFakeFileServer(t)
+		storage := newFakeFileServer(t)
+		s.downloadURL = storage.URL
+		storage.Close()
+
+		d := newData()
+		assert.Empty(t, resourceFileCreate(t.Context(), d, s.client()))
+		assert.Equal(t, "a.svg", d.Id())
+		assert.Equal(t, hashFile([]byte("content")), d.Get("sha256"))
+		assert.Equal(t, "image/svg+xml", d.Get("mime_type"))
+	})
+
+	t.Run("failed list", func(t *testing.T) {
+		s := newFakeFileServer(t)
+		s.failListAfterUpload = true
+
+		d := newData()
+		diags := resourceFileCreate(t.Context(), d, s.client())
+		assert.False(t, diags.HasError())
+		assert.Len(t, diags, 1)
+		assert.Equal(t, "a.svg", d.Id())
+		assert.Equal(t, hashFile([]byte("content")), d.Get("sha256"))
+	})
+}
+
 func TestResourceFile_ReplaceRestores(t *testing.T) {
 	s := newFakeFileServer(t)
 	s.files["a.svg"] = "old"
@@ -306,7 +347,7 @@ func TestResourceFile_ReplaceRestores(t *testing.T) {
 	s.failUploads = 2
 	diags = replaceFile(t.Context(), s.client(), testFileResourceData(t, "new"))
 	assert.True(t, diags.HasError())
-	assert.Contains(t, diags[len(diags)-1].Summary, "the file is now missing")
+	assert.Contains(t, diags[len(diags)-1].Summary, "the file may be missing")
 
 	s.files["a.svg"] = "old"
 	diags = replaceFile(t.Context(), s.client(), testFileResourceData(t, "new"))

@@ -47,7 +47,7 @@ resource "authentik_application" "example" {
 
 - `content` (String) Content of the file as UTF-8 text.
 - `content_base64` (String) Content of the file, base64-encoded. Use this for generated binary data.
-- `source` (String) Path to a local file to upload. The file must exist when planning.
+- `source` (String) Path to a local file to upload. The file must exist when planning, which includes `terraform destroy` unless it runs with `-refresh=false`.
 
 ### Read-Only
 
@@ -60,5 +60,5 @@ resource "authentik_application" "example" {
 Import is supported using the following syntax:
 
 ```shell
-terraform import authentik_file.example application-icons/example.svg
+terraform import 'authentik_file.icon["example.svg"]' application-icons/example.svg
 ```

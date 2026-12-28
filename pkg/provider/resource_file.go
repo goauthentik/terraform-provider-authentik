@@ -57,7 +57,7 @@ func resourceFile() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ExactlyOneOf: fileContentKeys,
-				Description:  "Path to a local file to upload. The file must exist when planning.",
+				Description:  "Path to a local file to upload. The file must exist when planning, which includes `terraform destroy` unless it runs with `-refresh=false`.",
 			},
 			"content": {
 				Type:         schema.TypeString,
@@ -113,7 +113,7 @@ func hashFile(content []byte) string {
 }
 
 // fileContent returns the configured content of the file
-func fileContent(d helpers.ResourceData) ([]byte, error) {
+func fileContent(d interface{ GetOk(string) (any, bool) }) ([]byte, error) {
 	var content []byte
 	var err error
 	if source, ok := d.GetOk("source"); ok {
@@ -153,7 +153,7 @@ func resourceFileCustomizeDiff(ctx context.Context, d *schema.ResourceDiff, m an
 			return d.SetNewComputed("sha256")
 		}
 	}
-	content, err := fileContent(resourceDiffReader{d})
+	content, err := fileContent(d)
 	if err != nil {
 		return err
 	}
@@ -161,15 +161,6 @@ func resourceFileCustomizeDiff(ctx context.Context, d *schema.ResourceDiff, m an
 		return d.SetNew("sha256", hash)
 	}
 	return nil
-}
-
-// resourceDiffReader lets a ResourceDiff be used as helpers.ResourceData for reading
-type resourceDiffReader struct {
-	*schema.ResourceDiff
-}
-
-func (r resourceDiffReader) Set(key string, value any) error {
-	return r.SetNew(key, value)
 }
 
 func resourceFileImport(ctx context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
@@ -292,7 +283,9 @@ func resourceFileCreate(ctx context.Context, d *schema.ResourceData, m any) diag
 		return diag.Diagnostics{{
 			Severity: diag.Error,
 			Summary:  fmt.Sprintf("File %q already exists in authentik", name),
-			Detail:   fmt.Sprintf("To manage the existing file with Terraform, import it with the ID %q.", name),
+			Detail: fmt.Sprintf("To manage the existing file with Terraform, import it with the ID %q. "+
+				"If this resource already manages the file, it can't be replaced under the same name with create_before_destroy: "+
+				"run \"terraform untaint\" if it is tainted, and don't use the -replace option.", name),
 		}}
 	}
 
@@ -302,7 +295,21 @@ func resourceFileCreate(ctx context.Context, d *schema.ResourceData, m any) diag
 	}
 
 	d.SetId(name)
-	return resourceFileRead(ctx, d, m)
+	helpers.SetWrapper(d, "sha256", hashFile(content))
+
+	// An error would taint the resource, and its replacement would then find the uploaded file
+	file, _, err := findFile(ctx, c, name)
+	if err != nil {
+		return diag.Diagnostics{{
+			Severity: diag.Warning,
+			Summary:  fmt.Sprintf("Failed to read file %q after its upload", name),
+			Detail:   err.Error(),
+		}}
+	}
+	if file != nil {
+		helpers.SetWrapper(d, "mime_type", file.MimeType)
+	}
+	return nil
 }
 
 func resourceFileRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
@@ -383,7 +390,7 @@ func replaceFile(ctx context.Context, c *APIClient, d *schema.ResourceData) diag
 	restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fileRestoreTimeout)
 	defer cancel()
 	if _, err := uploadFile(restoreCtx, c, name, previous); err != nil {
-		return append(diags, diag.Errorf("failed to restore the previous content of file %q, the file is now missing: %s", name, err)...)
+		return append(diags, diag.Errorf("failed to restore the previous content of file %q, the file may be missing: %s", name, err)...)
 	}
 	return append(diags, diag.Diagnostic{
 		Severity: diag.Warning,

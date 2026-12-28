@@ -1,1 +1,1 @@
-terraform import authentik_file.example application-icons/example.svg
+terraform import 'authentik_file.icon["example.svg"]' application-icons/example.svg
