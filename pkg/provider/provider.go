@@ -85,6 +85,7 @@ func Provider(version string, testing bool) *schema.Provider {
 			"authentik_enterprise_license":                         tr(resourceEnterpriseLicense),
 			"authentik_event_rule":                                 tr(resourceEventRule),
 			"authentik_event_transport":                            tr(resourceEventTransport),
+			"authentik_file":                                       tr(resourceFile),
 			"authentik_flow_stage_binding":                         tr(resourceFlowStageBinding),
 			"authentik_flow":                                       tr(resourceFlow),
 			"authentik_group":                                      tr(resourceGroup),
