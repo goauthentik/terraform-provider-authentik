@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -58,6 +59,12 @@ func TestAccResourceFile(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"source"},
+			},
+			{
+				ResourceName:  "authentik_file.file",
+				ImportState:   true,
+				ImportStateId: "/" + name,
+				ExpectError:   regexp.MustCompile("Invalid file name"),
 			},
 			// Changed local file
 			{
@@ -139,6 +146,40 @@ func TestAccResourceFile_Existing(t *testing.T) {
 			{
 				Config:      testAccResourceFile(name, "content", testFileOtherSVG),
 				ExpectError: regexp.MustCompile("already exists in authentik"),
+			},
+		},
+	})
+}
+
+// The content is unknown when planning, as another resource generates it
+func TestAccResourceFile_UnknownContent(t *testing.T) {
+	name := fmt.Sprintf("tf-acc/%s.svg", acctest.RandStringFromCharSet(10, acctest.CharSetAlphaNum))
+	config := func(content string) string {
+		return fmt.Sprintf(`
+resource "terraform_data" "content" {
+  input = %[2]q
+}
+
+resource "authentik_file" "file" {
+  name    = %[1]q
+  content = terraform_data.content.output
+}
+`, name, content)
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: providerFactories,
+		CheckDestroy: func(*terraform.State) error {
+			return testAccCheckFileMissing(t, name)
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config(testFileSVG),
+				Check:  testAccCheckFileContent(t, name, testFileSVG),
+			},
+			{
+				Config: config(testFileOtherSVG),
+				Check:  testAccCheckFileContent(t, name, testFileOtherSVG),
 			},
 		},
 	})
@@ -228,10 +269,16 @@ resource "authentik_application" "app" {
 type fakeFileServer struct {
 	*httptest.Server
 	files map[string]string
+	// uploads is the amount of accepted uploads
+	uploads int
 	// failUploads is the amount of uploads to reject
 	failUploads int
 	// failListAfterUpload rejects listing files once there is one
 	failListAfterUpload bool
+	// failUsedBy rejects listing the objects that use a file
+	failUsedBy bool
+	// downloadStatus overrides the status of downloads
+	downloadStatus int
 	// downloadURL overrides where files are downloaded from
 	downloadURL string
 	downloads   []*http.Request
@@ -269,17 +316,27 @@ func newFakeFileServer(t *testing.T) *fakeFileServer {
 		content, err := io.ReadAll(f)
 		assert.NoError(t, err)
 		s.files[r.FormValue("name")] = string(content)
+		s.uploads++
 	})
 	mux.HandleFunc("DELETE /api/v3/admin/file/{$}", func(w http.ResponseWriter, r *http.Request) {
 		delete(s.files, r.URL.Query().Get("name"))
 	})
 	mux.HandleFunc("GET /api/v3/admin/file/used_by/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if s.failUsedBy {
+			http.Error(w, "used by rejected", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, err := io.WriteString(w, `[{"app":"authentik_core","model_name":"application","pk":"1","name":"Grafana","action":"left_dangling"}]`)
 		assert.NoError(t, err)
 	})
 	mux.HandleFunc("GET /files/{name...}", func(w http.ResponseWriter, r *http.Request) {
 		s.downloads = append(s.downloads, r)
+		if s.downloadStatus != 0 {
+			w.Header().Set("Location", "/files/login")
+			w.WriteHeader(s.downloadStatus)
+			return
+		}
 		_, err := io.WriteString(w, s.files[r.PathValue("name")])
 		assert.NoError(t, err)
 	})
@@ -301,6 +358,66 @@ func testFileResourceData(t *testing.T, content string) *schema.ResourceData {
 	d := schema.TestResourceDataRaw(t, resourceFile().Schema, map[string]any{"name": "a.svg", "content": content})
 	d.SetId("a.svg")
 	return d
+}
+
+// testFileApply plans and applies the config on top of the state
+func testFileApply(t *testing.T, s *fakeFileServer, state *terraform.InstanceState, config map[string]any) (*terraform.InstanceState, diag.Diagnostics) {
+	res := resourceFile()
+	diff, err := res.Diff(t.Context(), state, terraform.NewResourceConfigRaw(config), s.client())
+	require.NoError(t, err)
+	require.NotNil(t, diff)
+	return res.Apply(t.Context(), state, diff, s.client())
+}
+
+func TestResourceFile_UpdateSourceOnly(t *testing.T) {
+	s := newFakeFileServer(t)
+	first := filepath.Join(t.TempDir(), "first.svg")
+	second := filepath.Join(t.TempDir(), "second.svg")
+	require.NoError(t, os.WriteFile(first, []byte("content"), 0o600))
+	require.NoError(t, os.WriteFile(second, []byte("content"), 0o600))
+
+	state, diags := testFileApply(t, s, nil, map[string]any{"name": "a.svg", "source": first})
+	require.Empty(t, diags)
+	state, diags = testFileApply(t, s, state, map[string]any{"name": "a.svg", "source": second})
+	require.Empty(t, diags)
+	assert.Equal(t, second, state.Attributes["source"])
+	assert.Equal(t, 1, s.uploads)
+}
+
+func TestResourceFile_UpdateFails(t *testing.T) {
+	s := newFakeFileServer(t)
+	state, diags := testFileApply(t, s, nil, map[string]any{"name": "a.svg", "content": "old"})
+	require.Empty(t, diags)
+
+	s.failUploads = 1
+	state, diags = testFileApply(t, s, state, map[string]any{"name": "a.svg", "content": "new"})
+	require.True(t, diags.HasError())
+	assert.Equal(t, "old", s.files["a.svg"])
+	// The next plan only retries the update if the state has the previous content
+	assert.Equal(t, "old", state.Attributes["content"])
+	assert.Equal(t, hashFile([]byte("old")), state.Attributes["sha256"])
+
+	state, diags = testFileApply(t, s, state, map[string]any{"name": "a.svg", "content": "new"})
+	require.Empty(t, diags)
+	assert.Equal(t, "new", s.files["a.svg"])
+	assert.Equal(t, hashFile([]byte("new")), state.Attributes["sha256"])
+}
+
+func TestResourceFile_ContentChangedAfterPlan(t *testing.T) {
+	s := newFakeFileServer(t)
+	source := filepath.Join(t.TempDir(), "icon.svg")
+	require.NoError(t, os.WriteFile(source, []byte("planned"), 0o600))
+
+	res := resourceFile()
+	config := terraform.NewResourceConfigRaw(map[string]any{"name": "a.svg", "source": source})
+	diff, err := res.Diff(t.Context(), nil, config, s.client())
+	require.NoError(t, err)
+
+	require.NoError(t, os.WriteFile(source, []byte("changed"), 0o600))
+	_, diags := res.Apply(t.Context(), nil, diff, s.client())
+	require.True(t, diags.HasError())
+	assert.Contains(t, diags[0].Summary, "changed after the plan was created")
+	assert.Empty(t, s.files)
 }
 
 // An error after the upload would taint the resource, which can't be replaced as its own file already exists
@@ -386,6 +503,34 @@ func TestResourceFile_DownloadFails(t *testing.T) {
 	assert.Contains(t, diags[0].Summary, `failed to download file "a.svg"`)
 	assert.NotContains(t, diags[0].Summary, "signed")
 	assert.Equal(t, "a.svg", d.Id())
+}
+
+func TestResourceFile_DownloadStatus(t *testing.T) {
+	for _, status := range []int{http.StatusFound, http.StatusForbidden} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			s := newFakeFileServer(t)
+			s.files["a.svg"] = "content"
+			s.downloadStatus = status
+
+			diags := resourceFileRead(t.Context(), testFileResourceData(t, "content"), s.client())
+			require.True(t, diags.HasError())
+			assert.Contains(t, diags[0].Summary, http.StatusText(status))
+			// A redirect isn't followed
+			assert.Len(t, s.downloads, 1)
+		})
+	}
+}
+
+func TestResourceFile_DeleteWithoutUsedBy(t *testing.T) {
+	s := newFakeFileServer(t)
+	s.files["a.svg"] = "content"
+	s.failUsedBy = true
+
+	diags := resourceFileDelete(t.Context(), testFileResourceData(t, "content"), s.client())
+	assert.False(t, diags.HasError())
+	require.Len(t, diags, 1)
+	assert.Contains(t, diags[0].Summary, "Failed to check")
+	assert.Empty(t, s.files)
 }
 
 func TestResourceFile_DeleteWarnsWhenUsed(t *testing.T) {
